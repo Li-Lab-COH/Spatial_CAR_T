@@ -142,8 +142,16 @@ for tis in sections:
             isc = ct == c
             n11 = int((inz & isc).sum()); n10 = int((inz & ~isc).sum())
             n01 = int((~inz & isc).sum()); n00 = int((~inz & ~isc).sum())
+            # A cell type absent from the whole section has n11 = n01 = 0, and the pseudocount
+            # then returns log2(0.95/0.05) = +4.25 - which reads as MAXIMAL enrichment when it
+            # means "no data". That is 25% of M1_like_Mac rows and 12.5% of Classical_Mono, and
+            # it manufactured a false CAR x RT hit before being caught (2026-11-24). Absent
+            # cell types get NaN and a flag; filter on `no_cells_in_section` before aggregating.
+            absent = (n11 + n01) == 0
             rows.append(dict(tissue=tis, zone=nm, cell_type=c,
-                             log2_or=np.log2(((n11+.5)*(n00+.5))/((n10+.5)*(n01+.5))),
+                             log2_or=(np.nan if absent else
+                                      np.log2(((n11+.5)*(n00+.5))/((n10+.5)*(n01+.5)))),
+                             no_cells_in_section=bool(absent),
                              pct_in=100*n11/max(n11+n10, 1), pct_out=100*n01/max(n01+n00, 1)))
         for r in READOUTS:
             v = SCO[r].to_numpy()[m]

@@ -44,11 +44,22 @@ settled facts, and what the next session should pick up. Read it before doing an
   there would have been no reason to segment cells.
 - **No cell-type label may define a zone.** c2l annotation is unvalidated at protein level, so
   zones are built from expression alone and annotation enters only afterwards, as the readout.
+- **Gi\* carries no FDR, by design (2026-11-24).** Gi\* measures how locally elevated a field
+  is; it is not a test of a biological hypothesis, so a per-cell significance call corrected
+  across ~65,000 autocorrelated cells is the wrong frame. The `hot__`/`cold__` flags are gone
+  (`12b_strip_fdr_columns.py`; originals in `hotspots/_superseded_fdr/`). They never defined a
+  zone but marked 8-25% of cells and were easy to mistake for one.
+- **Co-localization is measured on the continuous field, not on zones (stage 12).** The primary
+  statistic for "do these two programs share territory" is the correlation between the two
+  Gi\* z fields across every cell in a section - no threshold, no cut, a cleaner null. **The
+  zone is kept only** for questions that need a set of cells: composition and odds ratios,
+  distance-to-nearest, and figures.
 - **A zone is the top 5% of Gi\* z within its section.** Equal-size zones across fields and
   sections, so Jaccard means the same thing everywhere (two independent 5% zones give 0.026).
-  FDR flags are computed and reported but do not define zones: BH over ~65,000 autocorrelated
-  cells needs the top cell to be ~20x beyond its own null, which a gene detected in 0.8% of cells
-  cannot reach, so FDR gives 0.00% hot for `Cd38`, `Enpp1`, `Adora2a`, `Adora2b`.
+  FDR never defined zones and is no longer computed: BH over ~65,000 autocorrelated cells needs
+  the top cell to be ~20x beyond its own null, which a gene detected in 0.8% of cells cannot
+  reach, so it gave 0.00% hot for `Cd38`, `Enpp1`, `Adora2a`, `Adora2b`. A zone-size sweep
+  (stage 12) shows 5% is the conservative end: the PSCA effect holds at 2.5-20%.
 - **Tail probabilities come from a saddlepoint approximation** (Lugannani-Rice) on each section's
   empirical CGF, not from the normal z and not from Monte Carlo. The normal approximation
   overstates `Entpd1` 20x at k=25; Monte Carlo at 200,000 draws cannot resolve below 5e-6, which
@@ -97,3 +108,15 @@ settled facts, and what the next session should pick up. Read it before doing an
 `hotspots/`, `figures/`. (`tiles/` belongs to the superseded tile-based stage 03.) Every statistics table carries one row per section per test
 with `tissue, condition, car, rt, tumor_loc, mouse` so sample-level inference never gets mixed
 with cell-level exploration.
+
+
+## Two data traps, both fixed 2026-11-24
+
+- **`RTCyPSCA_1_2` and `RTCyPSCA_1_5` are the same animal.** The manifest `mouse` column reads
+  `RTCyPSCA_1_2_1` / `RTCyPSCA_1_2_2`; the derived `animal` column (m2 / m5) is **wrong**, it was
+  built from `replicate_num`, which only counts sections. **RT+PSCA Tu1 is n = 3, not 4.** Group
+  on `mouse` before testing. No other section pair in the 32 is a re-section.
+- **A cell type absent from a section used to get `log2_or = +4.25`** in
+  `zone_composition_by_section.csv` - the pure-pseudocount value, meaning "no data" but reading
+  as maximal enrichment. 25% of `M1_like_Mac` rows, 12.5% of `Classical_Mono`. Now NaN with a
+  `no_cells_in_section` flag; the original is in `zones_by_condition/_superseded_pseudocount/`.

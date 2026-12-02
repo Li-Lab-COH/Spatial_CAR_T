@@ -13,7 +13,7 @@ from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, Table, Tab
 
 HERE = Path(__file__).resolve().parent
 FIG = Path("/Users/janzules/Roselab/Spatial/CAR_T/results/rt_advantage/spatial_validation/figures")
-OUT = HERE / "catchup_2026-11-23.pdf"
+OUT = HERE / "catchup_2026-11-24.pdf"
 ACC, DARK, MUT = colors.HexColor("#b03a2e"), colors.HexColor("#1b2631"), colors.HexColor("#5d6d7e")
 GOOD, WARN, BAD = colors.HexColor("#1a7f37"), colors.HexColor("#b8860b"), colors.HexColor("#a11b1b")
 BAND, LIGHT = colors.HexColor("#f7f9fa"), colors.HexColor("#eef2f5")
@@ -64,18 +64,23 @@ def box(title, body, col=LIGHT, edge="#aab7c4"):
     return t
 
 
+FIG2 = FIG.parent/"colocalization"/"figures"
 def fig(name, caption, width=W):
     p = FIG/name
+    if not p.exists(): p = FIG2/name
     if not p.exists(): return [P(f"[missing figure: {name}]", "note")]
     from PIL import Image as PILImage
     w, h = PILImage.open(p).size
-    im = RLImage(str(p), width=width, height=width*h/w)
+    ww, hh = width, width*h/w
+    MAXH = 8.1*inch                      # otherwise a tall figure orphans a whole blank page
+    if hh > MAXH: ww, hh = MAXH*w/h, MAXH
+    im = RLImage(str(p), width=ww, height=hh); im.hAlign = "LEFT"
     return [im, P(f"<b>{name}</b> &nbsp; {caption}", "cap")]
 
 
 def footer(c, d):
     c.saveState(); c.setFont("Helvetica", 7.5); c.setFillColor(MUT)
-    c.drawString(0.85*inch, 0.52*inch, "Spatial validation - catch-up briefing - 23 Nov 2026")
+    c.drawString(0.85*inch, 0.52*inch, "Spatial validation - catch-up briefing - 24 Nov 2026 (rev 2)")
     c.drawRightString(7.65*inch, 0.52*inch, f"page {d.page}")
     c.setStrokeColor(colors.HexColor("#d5dbdf")); c.setLineWidth(0.4)
     c.line(0.85*inch, 0.68*inch, 7.65*inch, 0.68*inch); c.restoreState()
@@ -84,7 +89,29 @@ def footer(c, d):
 st = []
 st.append(P("Spatial validation — where things stand", "title"))
 st.append(P("CAR-T / Myc-CaP prostate · PSCA vs TAG72 CAR ± RT · Visium HD, 32 sections, "
-            "2,088,557 segmented cells<br/>Briefing after a week away · 23 November 2026", "sub"))
+            "2,088,557 segmented cells<br/><b>Revision 2 — 24 November 2026.</b> Supersedes the 23 Nov briefing; section 0 lists what changed.", "sub"))
+
+st.append(P("0. What changed since the 23 November briefing", "h1"))
+st.append(tbl(["", "then", "now"],
+  [["<b>FDR on Gi*</b>", "computed and reported",
+    "<b>Removed.</b> Gi* measures local elevation; it is not a test of a biological hypothesis, "
+    "so a per-cell significance call corrected across 65,000 autocorrelated cells is the wrong "
+    "frame. It never defined a zone. Stage 12b strips the columns."],
+   ["<b>co-localization</b>", "Jaccard of two 5% zones",
+    "<b>Correlation of the two continuous fields</b> is now primary. The zone is kept only for "
+    "composition, distance and figures, where a set of cells is genuinely needed."],
+   ["<b>CD73 / MHC-II</b>", "significant at Tu1 and Tu2",
+    "<b>Tu2 only.</b> At Tu1 the continuous test is null (p 0.852) while the depth control is "
+    "significant (p 0.009). Tu1 is unresolved."],
+   ["<b>n per arm</b>", "RT+PSCA Tu1 = 4 sections",
+    "<b>3 animals.</b> RTCyPSCA_1_2 and RTCyPSCA_1_5 are two sections of one mouse. Everything "
+    "is re-tested at animal level."],
+   ["<b>zone composition</b>", "absent cell type → +4.25 log2 OR",
+    "<b>NaN.</b> That pseudocount meant \"no data\" but read as maximal enrichment — 25% of "
+    "M1-like rows. It had manufactured one false CAR × RT hit."],
+   ["<b>single-cell CD73 at Tu1</b>", "not tested spatially",
+    "<b>Tested — section 6.</b> Direction reproduces; CAR-specificity cannot be decided."]],
+  [1.25*inch, 1.45*inch, 4.2*inch]))
 
 st.append(P("1. What this analysis is doing", "h1"))
 st.append(P(
@@ -156,32 +183,86 @@ st += fig("F11_dissociation_maps.png",
           "the MHC-II zone (lime), white = both. Columns 3–5: CD73-hot against each program "
           "zone, labelled with median distance to the nearest CD73-hot cell.")
 st.append(P(
-  "MHC-II, cytotoxic and IFN-γ zones are <b>one territory</b>, not three — cross-PCF "
-  "g(0–25 µm) of 7.9, 5.4 and 4.2 between them. <b>M1-like macrophages are its hinge</b>: "
-  "odds ratio 14.5 in the MHC-II zone, 6.9 in the cytotoxic zone, and <b>0.13 near CD73-high "
-  "cells</b> — a 7.6-fold exclusion, the strongest single effect in the dataset."))
-st.append(P("And PSCA puts that territory into CD73-cold tissue:"))
-st.append(tbl(["overlap with the CD73-COLD zone, × chance", "NoTx", "TAG72", "PSCA", "RT+TAG72", "RT+PSCA"],
-  [["MHC-II zone", "0.74", "0.50", "2.56", "1.27", "<b>4.60</b>"],
-   ["cytotoxic zone", "0.37", "1.20", "3.03", "1.86", "<b>4.21</b>"],
-   ["IFN-γ zone", "0.39", "0.73", "1.26", "1.66", "2.20"]],
+  "MHC-II, cytotoxic and IFN-γ zones are <b>one territory</b>, not three. "
+  "<b>M1-like macrophages are its hinge</b>: odds ratio <b>13.3</b> in the MHC-II zone, "
+  "<b>4.9</b> in the cytotoxic zone and <b>0.09</b> near CD73-high cells. Those are revised "
+  "from 14.5 / 6.9 / 0.13 — the old numbers included sections containing no M1-like "
+  "macrophages at all, scored as maximal enrichment by a pseudocount. Removing them "
+  "<i>strengthens</i> the claim."))
+st.append(P(
+  "<b>The exclusion is only about twice as deep as its own control:</b> M1-like macrophages are "
+  "excluded from the depth-hot zone at 0.18 against 0.09 from the CD73-hot zone. Real, but not "
+  "cleanly separated from depth.", "note"))
+st.append(P("The zone table, corrected", "h2"))
+st.append(tbl(["overlap with the CD73-COLD zone, × chance", "NoTx", "TAG72", "PSCA",
+               "RT+TAG72", "RT+PSCA"],
+  [["MHC-II zone", "0.74", "0.50", "2.56", "1.27", "4.45"],
+   ["cytotoxic zone", "0.37", "1.20", "3.03", "1.86", "4.86"],
+   ["IFN-γ zone", "0.39", "0.73", "1.26", "1.66", "2.26"],
+   ["<i>animals, Tu1 / Tu2</i>", "<i>4 / 4</i>", "<i>2 / 2</i>", "<i>4 / 4</i>", "<i>3 / 3</i>",
+    "<i>3 / 2</i>"]],
   [2.5*inch, 0.7*inch, 0.75*inch, 0.75*inch, 0.95*inch, 0.95*inch], right=(1,2,3,4,5)))
+st.append(box("The RT+PSCA column is not a finding — a correction to the last briefing",
+  "The 23 Nov version bolded <b>4.60</b> and <b>4.21</b> here. Three problems. <b>(1)</b> No "
+  "arm-vs-arm contrast in this table was ever tested; the only test run was the pooled PSCA "
+  "main effect. <b>(2)</b> RT+PSCA Tu1 is <b>3 animals, not 4</b> — two of its four sections "
+  "are the same mouse, and they are the two highest values in the arm (5.29 and 11.54, the "
+  "largest anywhere in the dataset). <b>(3)</b> Tested at animal level, nothing in the column "
+  "holds: RT within PSCA is +2.16 (p 0.34) at Tu1 and +1.06 (p 0.33) at Tu2; RT+PSCA vs "
+  "RT+TAG72 is +3.84 at p 0.10, the floor at 3v3.", edge="#a11b1b"))
 st.append(P(
-  "Tested: MHC-II <b>+3.5× chance</b> (PSCA Tu1, p 0.023) and <b>+2.0×</b> (Tu2, p 0.020). "
-  "Cytotoxic is marginal (p 0.057 / 0.067). <b>IFN-γ does not move</b> (p 0.63 / 0.57). RT "
-  "alone does nothing (p 0.12–0.26)."))
-st.append(box("The dissociation, stated correctly",
-  "No two <i>hot</i> zones share cells — Jaccard is ~0 for all three including IFN-γ. So "
-  "this is about <b>distance</b>, not overlap. MHC-II and cytotoxic zones sit <i>far</i> from "
-  "CD73-hot tissue and <i>inside</i> CD73-cold tissue. IFN-γ sits <i>next to</i> CD73-hot "
-  "tissue (cross-PCF 1.33) and is indifferent to the cold zone. Antigen presentation and killing "
-  "avoid the adenosine brake; interferon signalling reaches into it."))
+  "<b>What survives, and improves.</b> The PSCA main effect re-tested at animal level: MHC-II "
+  "<b>+3.07, p 0.027</b> at Tu1 (was +3.48, p 0.023) and <b>+2.04, p 0.020</b> at Tu2; "
+  "cytotoxic at Tu1 improves from p 0.057 to <b>0.027</b>. <b>IFN-γ still does not move</b> "
+  "(p 0.38 / 0.57), so the dissociation is intact."))
+
+st.append(PageBreak())
+st.append(P("4.1 The same question with no threshold at all", "h1"))
+st += fig("F1_continuous_colocalization.png",
+          "Correlation between two Gi* z fields across every cell in a section — no zone, no "
+          "cut, no per-cell multiple testing. Each pair has two depth controls (depth × A and "
+          "depth × B); dark red = both clean, pale red = one is also significant.")
+st.append(P("This is now the primary co-localization statistic, and it reorders the conclusions:"))
+st.append(tbl(["result", "site", "effect", "p", "worst depth control"],
+  [["<b>PSCA couples MHC-II and cytotoxic territory</b>", "Tu2", "+0.303", "<b>0.002</b>",
+    "<font color='#1a7f37'>0.063 clean</font>"],
+   ["<b>PSCA couples cytotoxic and IFN-γ territory</b>", "Tu2", "+0.226", "<b>0.011</b>",
+    "<font color='#1a7f37'>0.063 clean</font>"],
+   ["<b>PSCA separates CD73 and CD38 territory</b>", "Tu1", "−0.105", "<b>0.009</b>",
+    "<font color='#1a7f37'>0.251 clean</font>"],
+   ["CD73 excludes MHC-II territory more under PSCA", "Tu2", "−0.280", "0.006",
+    "<font color='#a11b1b'>0.019 fails</font>"],
+   ["CD73 excludes cytotoxic territory more under PSCA", "Tu2", "−0.211", "0.004",
+    "<font color='#a11b1b'>0.019 fails</font>"],
+   ["PSCA couples MHC-II with cytotoxic / IFN-γ", "Tu1", "+0.30 / +0.28", "0.016 / 0.014",
+    "<font color='#a11b1b'>0.009 fails</font>"],
+   ["CD73 × IFN-γ", "Tu1 / Tu2", "+0.133 / −0.073", "0.128 / 0.335", "—"]],
+  [2.45*inch, 0.52*inch, 0.95*inch, 0.88*inch, 1.1*inch], right=(2,3)))
+st.append(box("The headline should change",
+  "<b>The best-supported spatial claim in this project is not the one that has been "
+  "headlined.</b> <i>PSCA couples the MHC-II, cytotoxic and IFN-γ fields into one "
+  "territory</i> is significant at Tu2 with clean controls and large correlations — "
+  "MHC-II × cytotoxic r = +0.61 under PSCA against +0.30 under TAG72.<br/><br/>"
+  "<b>And a new, fully clean result:</b> PSCA pushes <b>CD73 and CD38 territory apart at "
+  "Tu1</b> (p 0.009, both controls null). The single-cell relay model has CD38 and CD73 acting "
+  "in <i>different</i> cells; this is the first spatial statistic that supports the separation. "
+  "It does not revive the adjacency claim killed in stage 07b — different territory is not "
+  "adjacent-but-offset — but unlike that work it is not built on detection calls.",
+  edge="#1a7f37"))
+
+st.append(PageBreak())
+st.append(P("4.2 Does the 5% cut matter?", "h1"))
+st += fig("F2_threshold_sweep.png",
+          "The same PSCA contrast with the zone rebuilt at 2.5%, 5%, 10% and 20%. Ringed points "
+          "are p < 0.05; grey is the depth-cold control zone.")
 st.append(P(
-  "<b>The caveat to carry.</b> The MHC-II zone avoids high-sequencing-depth tissue exactly as "
-  "strongly as it avoids CD73 (g 0.003 vs 0.053), and CD73 is a high-depth field. The "
-  "<i>magnitude</i> of the exclusion cannot be separated from depth. What depth does not explain "
-  "is the dissociation itself: IFN-γ also anti-correlates with depth yet is <i>not</i> "
-  "excluded.", "note"))
+  "<b>The cut is not arbitrary and the answer barely moves:</b> CD73-cold × MHC-II is "
+  "significant at every threshold at both sites, and IFN-γ is null at every threshold. 5% is "
+  "the conservative end.<br/><br/>"
+  "<b>But at Tu1 the zone and the whole-field correlation disagree</b> — zone p 0.016–0.021 "
+  "against continuous p 0.852. The Tu1 effect lives entirely in the tails. Which reading is "
+  "right is settled by the control, and at Tu1 the control misbehaves in both tests. "
+  "<b>Report Tu2; treat Tu1 as unresolved.</b>"))
 
 st.append(PageBreak())
 st.append(P("5. The IFN-γ distance gradient — what you asked about", "h1"))
@@ -249,7 +330,59 @@ st.append(P(
   "around adenosine-high regions in PSCA arms\", not \"adenosine drives it\".</b>", "note"))
 
 st.append(PageBreak())
-st.append(P("6. Solid enough to build on", "h1"))
+st.append(PageBreak())
+st.append(P("6. Does spatial validate the single-cell CD73 result at Tu1?", "h1"))
+st.append(P(
+  "The single-cell finding: <b>RT lowers CD73 in myeloid cells at the irradiated tumour</b>, as "
+  "a CAR × RT interaction (M1-like p 0.040, intermediate 0.010, classical monocyte 0.005, "
+  "patrolling monocyte 0.020).<br/><br/>"
+  "A section-level mean cannot test this — between-section expression magnitude here is "
+  "dominated by a section-level nuisance axis (section-mean MHC-II and section-mean CD73 "
+  "anticorrelate at r −0.24 to −0.73, and PC1 of the section-level readouts is 53% of the "
+  "variance and loads on everything including depth). The readout that survives is "
+  "<b>expression relative to the rest of the same section</b>: residualise on log10 UMI within "
+  "section, z-score within section, average within a cell type. A section-level shift cancels."))
+st += fig("F3_tu1_cd73.png",
+          "A: one point per mouse. B: the same RT effect per myeloid population. C: the "
+          "specificity — of seven myeloid readouts only CD73 moves, and the depth control does "
+          "not. D: CD73 against depth per animal. E: Tu1 against Tu2. F: how far the claim goes.")
+st.append(tbl(["contrast", "estimate", "p"],
+  [["RT in the PSCA background", "−0.13", "0.114"],
+   ["RT in the TAG72 background", "−0.18", "0.100  <i>(the floor at 3v2)</i>"],
+   ["<b>RT pooled over both backgrounds</b>", "<b>−0.16</b>", "<b>0.0086</b>"],
+   ["RT pooled, adjusted for the depth shift", "−0.11", "0.014"],
+   ["<b>CAR × RT</b>", "<b>+0.05</b>", "<b>0.64 / 0.71</b>"]],
+  [3.1*inch, 1.3*inch, 2.4*inch], right=(1,)))
+st += fig("F4_cd73_robustness.png",
+          "A and B weaken the readout — a plain count, then detection alone. C removes one "
+          "mouse at a time. D is why A and B are unreliable here.")
+st.append(box("How far this goes",
+  "<font color='#1a7f37'><b>Direction reproduces.</b></font> In the PSCA background every way "
+  "of measuring it at Tu1 points down: relative score −0.13, top-quartile count −4.1 pp, "
+  "detection ratio −0.09. Leave-one-mouse-out never flips the sign (13/13) and the pooled "
+  "test stays under 0.05 in all 13 refits.<br/><br/>"
+  "<font color='#b8860b'><b>But no single-background test clears 0.05</b></font> (PSCA 0.114, "
+  "TAG72 0.100 — and 0.100 is the floor at 3v2, so that arm could not have cleared it however "
+  "large the effect).<br/><br/>"
+  "<font color='#a11b1b'><b>Do not quote the pooled p = 0.0086 as confirmation.</b></font> Half "
+  "of it comes from the TAG72 stratum, whose no-RT baseline is two sections with median UMI 316 "
+  "and 581 — the two shallowest at Tu1 — and 10.4% <i>Nt5e</i> detection in myeloid cells "
+  "against ~36% in every other arm. When the readout is weakened to a count, the TAG72 contrast "
+  "reverses (+12.7 pp) while PSCA stays negative (−4.1 pp).<br/><br/>"
+  "<b>So CAR-specificity cannot be decided here.</b> The spatial data are <b>consistent "
+  "with</b> the single-cell CD73 finding in the PSCA background and <b>silent</b> on whether it "
+  "is CAR-specific. It is specific to CD73 among the readouts tested: CD39, CD38, CD203a, the "
+  "MHC-II module, Cd74 and the IFN-γ module are all flat, and so is the depth control.",
+  edge="#b8860b"))
+st.append(P(
+  "<b>How to write it.</b> “Spatially, myeloid CD73 at the irradiated tumour is lower in "
+  "RT-treated animals in both CAR backgrounds, measured against each section’s own background "
+  "(PSCA −0.13, TAG72 −0.18; pooled p 0.0086, 0.014 after depth adjustment). The effect is "
+  "consistent in direction across populations and readouts but underpowered in each stratum "
+  "alone, and the TAG72 baseline is only two shallow sections — so this supports the "
+  "single-cell result rather than independently confirming it.”", "note"))
+
+st.append(P("7. Solid enough to build on", "h1"))
 st.append(tbl(["finding", "numbers", "why it holds"],
   [["PSCA concentrates IFN-γ into focal zones at Tu1",
     "+16.7 pp (custom), +11.5 (HALLMARK); p 0.0038–0.0057",
@@ -274,7 +407,7 @@ st.append(tbl(["finding", "numbers", "why it holds"],
     "a real null — the design had power to detect"]],
   [1.95*inch, 2.35*inch, 2.6*inch]))
 
-st.append(P("7. Needs follow-up", "h1"))
+st.append(P("8. Needs follow-up", "h1"))
 st.append(tbl(["item", "what to do"],
   [["<b>Two decisions still pending on you</b>",
     "(i) whether to depth-regress every field or only the positively-correlated ones "
@@ -297,7 +430,7 @@ st.append(tbl(["item", "what to do"],
     "never reach significance there."]],
   [1.9*inch, 5.0*inch]))
 
-st.append(P("8. Do not use — retired or void", "h1"))
+st.append(P("9. Do not use — retired or void", "h1"))
 st.append(tbl(["what", "why"],
   [["The tile-based stage 03 and everything in <font face='Courier' size='8'>_superseded_tiles/</font>",
     "Gi* on 25/50/100 µm tiles: redundant with Gi*'s own kNN pooling, did not remove the depth "
@@ -316,7 +449,7 @@ st.append(tbl(["what", "why"],
     "single-cell relay — adenosine is diffusible and the cells need not touch."]],
   [2.3*inch, 4.6*inch]))
 
-st.append(P("9. Where everything lives", "h1"))
+st.append(P("10. Where everything lives", "h1"))
 st.append(P(
   "<font face='Courier' size='8'>code/rtAdvantage/spatialValidation/</font> — stages 00 to 11 "
   "as both .py and .ipynb, superseded code in <font face='Courier' size='8'>_superseded/</font>, "

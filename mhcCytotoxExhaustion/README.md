@@ -47,6 +47,19 @@ place). Outputs go to `results/mhc_cytotox/`.
 | `04b_chemokine_axes_sc` | receptor map, ligand ↔ receiving-population association, chemokines vs IFN-γ / MHC / cytotoxicity, SPP1-high vs IFN-stimulated macrophages, axis table | 30 s |
 | `05_claims_ledger` | **Q3** tiered program, exhaustion and chemokine ledgers; the decisive tumour-MHC-II ambient test | 15 s |
 | `06_spatial_shortlist` | **Q4** spatial handoff: R01 cytotoxicity-score audit, per-sample LIANA SPP1→CD44 vs programs, spatial detection / spillover QC | 3 min (then cached) |
+| `09_ifn_gamma_alpha_myeloid` | **Is the interferon response type I or type II, and what does it look like across every myeloid population?** Hallmark IFN-γ/IFN-α set partition, M1-like macrophages, volcanoes for all 9 myeloid groups, pathway enrichment, panel recommendation. Adds `Nonclassical_Mono` and `N2_like_Neu` to GSEA. Outputs to `results/mhc_cytotox/09_ifn_myeloid/`. | 1 min (then cached) |
+
+## Two naming traps in this folder
+
+**`IFN_stimulated_Mac` IS `M1_like_Mac`** — the same 15,716 cells, identical per-sample counts in
+all 29 samples. `Intermediate_Mac` is likewise `Mmp12_high_Mac`. There is no separate M1 analysis
+to run; every `IFN_stimulated_Mac` row here is an M1-like macrophage result. Verified in
+`09`, written to `results/mhc_cytotox/09_ifn_myeloid/S1_label_alias_check.csv`.
+Because the M1-like label is *defined* by an interferon-stimulated state, the within-cluster IFN
+claim is partly circular — the load-bearing claim is the same program in clusters not defined by
+it (SPP1-TAM, M2-like, intermediate, classical monocytes).
+
+**`07` and `08` are single-cell too**, despite `_sc` only appearing on some filenames.
 
 ## Results (local run, 2026-10-22)
 

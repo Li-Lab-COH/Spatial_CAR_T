@@ -233,9 +233,14 @@ for si, tis in enumerate(sections):
             summary.append(dict(tissue=tis, k=k, field=f, kind=KIND[f], dreg=DREG[f],
                                 n_cells=n, median_knn_radius_um=med_r, detect_frac=DET[f],
                                 mean_z=float(z.mean()), sd_z=float(z.std()),
-                                frac_hot=float(hot.mean()), frac_cold=float(cold.mean()),
-                                frac_hot_analytic=float((q_hot_a < ALPHA).mean()),
-                                frac_cold_analytic=float((q_cold_a < ALPHA).mean())))
+                                ))
+            # NOTE 2026-11-24: frac_hot / frac_cold / frac_hot_analytic / frac_cold_analytic
+            # are no longer emitted. Gi* is a measurement of local elevation, not a test of a
+            # biological hypothesis, so a per-cell significance call corrected across ~65,000
+            # autocorrelated cells is the wrong frame. The zone has always been the top (or
+            # bottom) 5% of z within section, recomputed downstream from z__<field>; these
+            # flags marked 8-25% of cells and were only ever a trap. The saddlepoint tails are
+            # still computed because `nullcmp` documents the normal approximation's failure.
             nullcmp.append(dict(tissue=tis, k=k, field=f,
                                 analytic_hot=float((q_hot_a < ALPHA).mean()),
                                 empirical_hot=float(hot.mean()),
@@ -281,8 +286,8 @@ print(f"\nGi* done in {time.time()-t_start:.0f}s", flush=True)
 # %%
 for k in KS:
     df = pd.DataFrame(Z[k], columns=[f"z__{f}" for f in FIELDS])
-    for fi, f in enumerate(FIELDS):
-        df[f"hot__{f}"] = HOTF[k][:, fi]; df[f"cold__{f}"] = COLDF[k][:, fi]
+    # hot__/cold__ significance flags are deliberately NOT written - see the note in section 4
+    # and 12b_strip_fdr_columns.py. Zones are the 5% quantile of z__<field>, per section.
     for c in ("tissue", "condition", "tumor_loc", "c2l_consolidated", "x_um", "y_um"):
         if c in cells.columns: df[c] = cells[c].values
     df.to_parquet(HOT/f"gistar_z_k{k}.parquet", index=False)
