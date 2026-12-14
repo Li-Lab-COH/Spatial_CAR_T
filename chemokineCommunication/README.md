@@ -24,6 +24,7 @@ Kernel / env `spatial_cpu_py311` (muspan 1.2.5). Results go to `results/chemokin
 | `07_section_figures.py` | the all-section PDFs, deck style | 4 min |
 | `08_summary_figures` | five summary charts | 10 s |
 | `09_explore_a_muspan_domain` | open any saved domain and plot it | – |
+| `10_cancer_marker_check.py` | is keratin the right cancer marker (single cell), a keratin-free panel, and the nest result redone with it | 1 min |
 
 `04`, `05` and `07` use multiprocessing and must be run as scripts. The others also exist as executed
 notebooks; the `.py` is the source. `05 --tcm-only` and `05 --summary` redo those parts from the saved domains.
@@ -45,6 +46,10 @@ notebooks; the `.py` is the source. `05 --tcm-only` and `05 --summary` redo thos
 5. **Cells sit closer to their own receptor's ligand than to other ligands** (T cells–CXCL9/10, 13 of 13 mice).
 6. **RT + PSCA vs PSCA: tumor nests hold about half the NK / cytotoxic signal**, at the same tumor density and at both
    tumors. Hot zones do not change, and neither do T-cell genes or chemokines in the nests. Not seen with TAG72.
+
+7. **The NK result does not need keratin** (stage 10). Nests redrawn with Rhox5, Lgals7, Nefl, Ibsp, Hmga2, Prkg2,
+   Cdkn2b and Cenpv (chosen on single cell only) give -0.92 log2, p = 0.008. Ncr1 alone weakens to p = 0.063, and
+   "more tumor-rich tissue" to p = 0.057. Prefer this panel to keratin: about 15% of keratin nests look like immune tissue.
 
 ## Rules for anyone extending this
 
